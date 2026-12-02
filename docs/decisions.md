@@ -2,6 +2,24 @@
 
 Significant architectural and design decisions, with reasoning. Newest first.
 
+## DD-065: DroneSense altitude is HAE from a vendored EGM96 grid; unknown beats wrong
+
+**Date:** 2026-12-02
+**Status:** Decided. Not yet confirmed with UAS Tool and DroneSense flying the same aircraft at once.
+
+**Decision:** The DroneSense flow sends each marker's `hae` as DroneSense's `altitudeMsl` plus the EGM96 geoid separation N, looked up by a `Geoid (EGM96)` node from a 0.5° grid embedded in the flow (int16 centimetres, bilinear; 1.10 m worst case across the continental US against the full 15′ grid). With no `altitudeMsl`, or no N, `hae` is `9999999.0`, CoT's "unknown". The SPI's `hae` is always `9999999.0`. Drones are named `droneName`, then `callSign`, `model`, `id`, and the pilot (`callSign`) and AGL go in remarks. The flow sends no `<sensor>` element. The grid comes from NGA's EGM96 15′ grid (US public domain) through `nodered/tools/build_geoid_node.py`.
+
+**Why:** CoT `hae` is height above the WGS84 ellipsoid, and TAK clients subtract the geoid themselves to show MSL. The flow sent MSL as HAE, so markers read about 32 m high on Long Island. The SPI sent `hae="0.0"`, a real ellipsoid height about 32 m below sea level there, when DroneSense gives no height for the SPOI at all. The rule, from the operator: a value DroneSense does not give us goes out as unknown, not as a default or a guess. Before building, a desk check at the launch site (ground ≈ 15 m MSL by topo map) found UAS Tool's HAE (−18.7 m, so ≈ 14 m MSL) correct and DroneSense's takeoff height (`altitudeMsl − altitudeAgl` ≈ 6.4 m) consistent with real MSL; an ellipsoidal value would have put the ground near 39 m.
+
+**Consequences:** The flow JSON is about 700 KB, most of it the grid. Altitude in mountains can be off by up to about a metre from the grid alone, well inside DJI's own altitude error. Drone callsigns change to the aircraft name, which changes SPI UIDs; old SPI markers linger until stale. Open items: confirm HAE with a flight where UAS Tool and DroneSense report the same aircraft; check whether `ConnectionEntry rtspReliable="1"` (TCP) is what ATAK wants, since MediaMTX accepts RTSP over TCP only and the flow sends `"0"`.
+
+**Alternatives considered:**
+- An npm geoid package through the function node's `libs`: rejected. If the install fails at deploy, Node-RED does not start the node and every DroneSense marker disappears.
+- A fixed geoid offset per deployment: rejected. Wrong away from the place it was set for.
+- Terrain height at the SPI from an online elevation API: rejected. It sends operational positions to a third party. Local terrain tiles remain a possible opt-in follow-up.
+- A `<sensor>` cone with bearing from the aircraft to the SPOI and FOV from a per-model table: rejected. DroneSense reports no gimbal or FOV, so the cone would be a guess.
+- A 0.25° grid: rejected. About 2.8 MB in the flow for under a metre of gain.
+
 ## DD-064: The monitor refuses changes requested by another site
 
 **Date:** 2026-11-11

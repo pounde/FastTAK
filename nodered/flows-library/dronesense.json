@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "DroneSense UAS",
     "disabled": false,
-    "info": "Polls the DroneSense REST API and emits UAS-fidelity CoT to TAK Server.\n\nFor each drone (isDrone=true) in the response, emits:\n  - Platform event (a-f-A-M-H-Q) with video element (empty when idle, populated when a sensor stream is active)\n  - SPI event (b-m-p-s-p-i) with <link> back-ref to the platform, when DroneSense provides spoiLat/spoiLng\n\nDroneSense video streams use rtsps:// with self-signed certs. Each stream is proxied through MediaMTX so TAK clients connect to plain rtsp://. TLS fingerprints are grabbed automatically on first contact and cached.\n\nNon-drone items (operators, phones without video) are ignored by this flow — they belong in a separate operator-tracking flow."
+    "info": "Polls the DroneSense REST API and emits UAS-fidelity CoT to TAK Server.\n\nFor each drone (isDrone=true) in the response, emits:\n  - Platform event (a-f-A-M-H-Q) with video element (empty when idle, populated when a sensor stream is active)\n  - SPI event (b-m-p-s-p-i) with <link> back-ref to the platform, when DroneSense provides spoiLat/spoiLng\n\nAltitude is height above the ellipsoid (MSL + EGM96 geoid, from the Geoid node), or unknown when DroneSense gives none; the SPI's height is always unknown. Drones are named for the aircraft (droneName); the pilot is in remarks.\n\nDroneSense video streams use rtsps:// with self-signed certs. Each stream is proxied through MediaMTX so TAK clients connect to plain rtsp://. TLS fingerprints are grabbed automatically on first contact and cached.\n\nNon-drone items (operators, phones without video) are ignored by this flow — they belong in a separate operator-tracking flow."
   },
   {
     "id": "ds-comment",
