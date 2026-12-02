@@ -177,8 +177,9 @@ From now on, when a revocation takes effect depends on the cert:
 The DroneSense flow now sends true height above the ellipsoid, names drones for
 the aircraft, and no longer gives the SPI a made-up height
 ([DD-065](decisions.md)). A flow you imported earlier keeps the old behaviour
-until you replace it: in Node-RED, delete the old DroneSense tab, then
-**Import → Local → fasttak → dronesense** and **Deploy**.
+until you replace it. Follow
+[Upgrading from an earlier release](flows/dronesense.md#upgrading-from-an-earlier-release):
+copy your API keys out of **Missions** first, because the import replaces them.
 
 After the re-import:
 
