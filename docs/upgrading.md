@@ -172,6 +172,23 @@ From now on, when a revocation takes effect depends on the cert:
   `tak-server` start. To refuse it now, run `docker compose restart tak-server`;
   every client reconnects after a minute or two.
 
+### 11. Re-import the DroneSense flow (v0.34.0 and later)
+
+The DroneSense flow now sends true height above the ellipsoid, names drones for
+the aircraft, and no longer gives the SPI a made-up height
+([DD-065](decisions.md)). A flow you imported earlier keeps the old behaviour
+until you replace it: in Node-RED, delete the old DroneSense tab, then
+**Import → Local → fasttak → dronesense** and **Deploy**.
+
+After the re-import:
+
+- Drone callsigns change from the pilot's name to the aircraft's (`droneName`).
+  The pilot moves to the marker's remarks.
+- SPI markers get new UIDs with the new name. The old ones stay on the map until
+  they go stale.
+- Altitudes drop by the local geoid separation, about 30 m in much of the US.
+  The old values were too high by that much.
+
 ## What the scripts now handle for you
 
 These used to be manual steps and are no longer:
