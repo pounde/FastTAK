@@ -129,7 +129,17 @@ def test_missing_viewer_password_emits_no_video_but_keeps_the_proxy_path():
 
 @pytest.mark.parametrize(
     "field",
-    ["latitude", "longitude", "altitudeMsl", "heading", "speed", "spoiLat", "spoiLng"],
+    [
+        "latitude",
+        "longitude",
+        "altitudeMsl",
+        "altitudeAgl",
+        "geoidN",
+        "heading",
+        "speed",
+        "spoiLat",
+        "spoiLng",
+    ],
 )
 def test_non_numeric_upstream_values_never_reach_the_xml(field):
     drone = {**DRONE, "spoiLat": 38.8, "spoiLng": -77.1, field: '1"/><evil x="'}
@@ -145,10 +155,10 @@ def test_marker_without_usable_coordinates_is_dropped():
 
 
 def test_valid_telemetry_reaches_the_cot():
-    drone = {**DRONE, "altitudeMsl": 120.5, "heading": 90, "speed": "4.5"}
+    drone = {**DRONE, "altitudeMsl": 120.5, "geoidN": -33.0, "heading": 90, "speed": "4.5"}
     result = _run("ds-build", msg={"payload": [drone]}, env={"SERVER_ADDRESS": "tak.example.org"})
     cot = _platform_cot(result)
-    assert 'lat="38.9" lon="-77" hae="120.5"' in cot
+    assert 'lat="38.9" lon="-77" hae="87.5"' in cot
     assert 'course="90" slope="0.0" speed="4.5"' in cot
 
 
@@ -162,6 +172,61 @@ def test_remarks_keep_the_web_link():
     drone = {**DRONE, "sensors": [sensor]}
     result = _run("ds-build", msg={"payload": [drone]}, env={"SERVER_ADDRESS": "tak.example.org"})
     assert "Web: https://view.example/s1" in _platform_cot(result)
+
+
+def _build_one(item):
+    return _run("ds-build", msg={"payload": [item]}, env={"SERVER_ADDRESS": "t"})["out"][0]
+
+
+def test_hae_is_unknown_without_geoid_separation():
+    cot = _platform_cot({"out": [_build_one({**DRONE, "altitudeMsl": 120.5})]})
+    assert 'hae="9999999.0"' in cot
+    assert "120.5" not in cot
+
+
+def test_hae_is_unknown_without_altitude():
+    cot = _platform_cot({"out": [_build_one({**DRONE, "geoidN": -33.0})]})
+    assert 'hae="9999999.0"' in cot
+
+
+def test_spi_height_is_unknown():
+    drone = {**DRONE, "spoiLat": 38.8, "spoiLng": -77.1, "altitudeMsl": 50, "geoidN": -33.0}
+    spi = next(m["payload"] for m in _build_one(drone) if "b-m-p-s-p-i" in m["payload"])
+    assert 'hae="9999999.0"' in spi
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"droneName": "M30T-4", "callSign": "Pat", "model": "Matrice 30T"}, "M30T-4"),
+        ({"callSign": "Pat", "model": "Matrice 30T"}, "Pat"),
+        ({"model": "Matrice 30T"}, "Matrice 30T"),
+        ({}, "d1"),
+    ],
+)
+def test_drone_callsign_fallback(fields, expected):
+    drone = {k: v for k, v in DRONE.items() if k != "callSign"} | fields
+    cot = _platform_cot({"out": [_build_one(drone)]})
+    assert f'<contact callsign="{expected}"/>' in cot
+
+
+def test_ground_sensor_keeps_callsign_and_has_no_pilot_line():
+    item = {**DRONE, "isDrone": False, "droneName": "ignored", "callSign": "Roof Cam"}
+    cot = _platform_cot({"out": [_build_one(item)]})
+    assert '<contact callsign="Roof Cam"/>' in cot
+    assert "Pilot:" not in cot
+
+
+def test_drone_remarks_carry_pilot_and_agl():
+    drone = {**DRONE, "droneName": "M30T-4", "callSign": "Pat", "altitudeAgl": 36.3}
+    cot = _platform_cot({"out": [_build_one(drone)]})
+    assert "Pilot: Pat" in cot
+    assert "AGL: 36 m" in cot
+
+
+def test_drone_name_is_escaped_everywhere():
+    drone = {**DRONE, "droneName": 'A"<B', "spoiLat": 38.8, "spoiLng": -77.1}
+    assert all('A"<B' not in m["payload"] for m in _build_one(drone))
 
 
 GEOID_POINTS = [  # (lat, lon, full-resolution EGM96 N from nodered/tools/build_geoid_node.py)
