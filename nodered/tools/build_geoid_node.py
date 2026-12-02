@@ -72,13 +72,16 @@ NODE_JS = """\
 // int16 centimetres, rows lat +90 -> -90, columns lon 0 -> 360-step.
 const EGM96 = { step: __STEP__, data: '__DATA__' };
 
+const cols = Math.round(360 / EGM96.step);
+const rows = Math.round(180 / EGM96.step) + 1;
+
+// A persistent context store returns the Buffer as plain JSON, and a cached
+// grid may predate a regenerated one: decode again unless it fits this grid.
 let grid = context.get('egm96');
-if (!grid) {
+if (!Buffer.isBuffer(grid) || grid.length !== rows * cols * 2) {
     grid = Buffer.from(EGM96.data, 'base64');
     context.set('egm96', grid);
 }
-const cols = Math.round(360 / EGM96.step);
-const rows = Math.round(180 / EGM96.step) + 1;
 
 function at(r, c) {
     return grid.readInt16LE((r * cols + c) * 2) / 100;
