@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v0.34.0 (2026-12-02)
+
+### Bug Fixes
+
+- **dronesense**: Re-decode the geoid grid when the cached copy is not a matching Buffer
+  ([`5c76192`](https://github.com/pounde/FastTAK/commit/5c76192bd5332e2062f73a897354351416baa285))
+
+- **dronesense**: True HAE, unknown SPI height, aircraft callsign, pilot and AGL in remarks
+  ([`6648303`](https://github.com/pounde/FastTAK/commit/6648303cd45763d450aaae5373e9a4ff5b78794c))
+
+### Chores
+
+- Refresh uv.lock for v0.33.1
+  ([`e2f3a7a`](https://github.com/pounde/FastTAK/commit/e2f3a7ae8ded6acf9f80a3f014acdc4c9c30e4d9))
+
+### Documentation
+
+- **dronesense**: HAE decision, flow reference, upgrade note
+  ([`adee20b`](https://github.com/pounde/FastTAK/commit/adee20bbc5fa1036ec7aa7fc4efbfdcbbdeddc8d))
+
+- **dronesense**: Keep the flow reference on its own page; re-import without losing API keys
+  ([`150aba8`](https://github.com/pounde/FastTAK/commit/150aba8912976f8ac3dfbbe7b11056d6b47b052d))
+
+### Features
+
+- **dronesense**: Vendor an EGM96 grid and tag items with geoid separation
+  ([`7b91f4b`](https://github.com/pounde/FastTAK/commit/7b91f4bbb578b6c44cdf4d962bdfe57c916e66ff))
+
+
 ## v0.33.1 (2026-11-19)
 
 ### Bug Fixes
