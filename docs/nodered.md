@@ -438,27 +438,4 @@ its own config on the message, so they render as different icons on the TAK map.
 
 ## DroneSense UAS
 
-The `dronesense` library flow polls the DroneSense API and sends CoT for each
-aircraft and sensor DroneSense reports. It sends only what DroneSense gives it;
-anything DroneSense does not report goes out as unknown ([DD-065](decisions.md)).
-
-- **Aircraft** (`a-f-A-M-H-Q`, UID `ds-<id>`): position, course and speed.
-  The callsign is `droneName`, falling back to `callSign`, `model`, then `id`.
-  Remarks carry the model and mission, `Pilot:` (DroneSense's `callSign`),
-  `AGL:` and any web video link.
-- **Ground sensors**: named by `callSign`, then `model`, then `id`.
-- **SPI** (`b-m-p-s-p-i`), when DroneSense reports a sensor point of interest:
-  linked to the aircraft. Its height is unknown; DroneSense gives none.
-- **Video**: each live sensor stream is proxied through MediaMTX and announced
-  with the viewer credential in `<__video>`.
-- **Altitude** is height above the WGS84 ellipsoid, as CoT expects:
-  DroneSense's MSL altitude plus the EGM96 geoid separation, from the
-  `Geoid (EGM96)` node. Without an MSL altitude it is unknown (`9999999.0`).
-- **No sensor cone**: DroneSense does not report gimbal direction or field of
-  view.
-
-The geoid grid is generated, not hand-edited:
-
-```bash
-uv run --with pyproj --with numpy python nodered/tools/build_geoid_node.py
-```
+The DroneSense flow has its own page: [DroneSense → TAK](flows/dronesense.md).

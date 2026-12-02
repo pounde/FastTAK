@@ -21,15 +21,23 @@ from the item's shape:
 
 All three emit:
 
-- **Platform event** at the item's GPS position. Callsign = `<Mission> // <callSign>`.
+- **Platform event** at the item's GPS position. Callsign = `<Mission> // <name>`, where the name for a drone is `droneName`, falling back to `callSign` (the pilot), `model`, then `id`; for anything else it is `callSign`, then `model`, then `id`.
+- **Altitude** (`hae`) is height above the WGS84 ellipsoid, as CoT expects: DroneSense's `altitudeMsl` plus the EGM96 geoid separation from the **Geoid (EGM96)** node. With no `altitudeMsl` it is `9999999.0`, CoT's "unknown" ([DD-065](../decisions.md)).
+- **Remarks**: model and mission, any web video link, and for drones `Pilot:` (DroneSense's `callSign`) and `AGL:`.
 - **`<track>`** with course/speed (speed clamped to 0 if DroneSense reports its `-1` sentinel for devices without a reliable speed reading).
 - **`<__video>`** element — empty `<__video/>` when no sensor is streaming, or populated with `sensor`/`spi`/`url` attributes plus a nested `<ConnectionEntry>` when at least one sensor has an RTSP URL. The `url` and the `ConnectionEntry address` carry `viewer:<password>@<server>`; the password comes from `MEDIAMTX_VIEWER_PASSWORD`. If it is unset the flow logs once and emits `<__video/>`. Stop emitting the URL (sensor goes offline) and the next frame clears it; WinTAK tears down its player.
 
 Drones additionally emit:
 
-- **SPI event** — `b-m-p-s-p-i` at `spoiLat`/`spoiLng` (the camera's ground intersection) when DroneSense provides it. Carries a `<link>` back-reference to the platform uid — WinTAK uses this to draw the sensor line from platform to SPI.
+- **SPI event** — `b-m-p-s-p-i` at `spoiLat`/`spoiLng` (the camera's ground intersection) when DroneSense provides it. Carries a `<link>` back-reference to the platform uid — WinTAK uses this to draw the sensor line from platform to SPI. Its height is unknown (`9999999.0`): DroneSense gives none.
 
-Stale time is `time + 10s` by default (configurable — see below). DroneSense-specific fields that aren't available (attitude, FOV, range, platform serial, home position) are not emitted; nothing is faked.
+Stale time is `time + 10s` by default (configurable — see below). DroneSense-specific fields that aren't available (attitude, FOV, range, platform serial, home position) are not emitted; nothing is faked. That includes the `<sensor>` cone: DroneSense reports no gimbal direction or field of view.
+
+The geoid grid is generated, not hand-edited:
+
+```bash
+uv run --with pyproj --with numpy python nodered/tools/build_geoid_node.py
+```
 
 ## Video proxy
 
@@ -139,13 +147,16 @@ both from `.env`.
 
 ## Upgrading from an earlier release
 
-MediaMTX now requires credentials, so the flow must be re-imported:
+Re-import the flow after any release that changes it: MediaMTX credentials (v0.32.0), and true altitude and aircraft callsigns (v0.34.0):
 
 1. Copy your API keys out of the **Missions** node.
 2. Re-import the flow: **☰** → **Import** → **Local** → **fasttak** → **dronesense** → **Replace**.
 3. Paste the keys back into **Missions** and click **Deploy**.
+4. Open **DroneSense Server TLS** and check it still points at your service account's cert and key.
 
-Until then, markers carry a URL without credentials and video returns 401. Before the re-import, Node-RED also logs `ds: cannot read MediaMTX paths: list HTTP 401` every cycle, because the old flow calls the API anonymously.
+After the v0.34.0 re-import, drone callsigns change from the pilot's name to `droneName`; SPI markers get new UIDs, and the old ones stay on the map until stale. Altitudes drop by the local geoid separation, about 30 m in much of the US, which corrects an over-reading.
+
+Until the v0.32.0 re-import, markers carry a URL without credentials and video returns 401. Before the re-import, Node-RED also logs `ds: cannot read MediaMTX paths: list HTTP 401` every cycle, because the old flow calls the API anonymously.
 
 ## Files
 
