@@ -164,6 +164,50 @@ def test_remarks_keep_the_web_link():
     assert "Web: https://view.example/s1" in _platform_cot(result)
 
 
+GEOID_POINTS = [  # (lat, lon, full-resolution EGM96 N from nodered/tools/build_geoid_node.py)
+    (0.0, 0.0, 17.16),
+    (40.7936, -73.7751, -32.19),
+    (38.9, -77.0, -33.29),
+    (39.74, -104.99, -16.98),  # Denver: mountains, worst case for a coarse grid
+]
+
+
+def _geoid(lat, lon):
+    out = _run("ds-geoid", msg={"payload": [{"latitude": lat, "longitude": lon}]})["out"]
+    return out["payload"][0]["geoidN"]
+
+
+@pytest.mark.parametrize(("lat", "lon", "expected"), GEOID_POINTS)
+def test_geoid_matches_full_resolution_egm96(lat, lon, expected):
+    assert abs(_geoid(lat, lon) - expected) <= 1.0
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon"), [(90, 0), (-90, 0), (10, 180), (10, -180), (10, 179.99), (10, 359.5)]
+)
+def test_geoid_handles_poles_and_antimeridian(lat, lon):
+    n = _geoid(lat, lon)
+    assert isinstance(n, int | float)
+    assert -110 < n < 90
+
+
+def test_geoid_skips_items_without_coordinates():
+    out = _run("ds-geoid", msg={"payload": [{"latitude": "x", "longitude": 1}, {}]})["out"]
+    assert all("geoidN" not in item for item in out["payload"])
+
+
+def test_geoid_passes_non_array_payload_through():
+    out = _run("ds-geoid", msg={"payload": {"error": "boom"}})["out"]
+    assert out["payload"] == {"error": "boom"}
+
+
+def test_geoid_node_sits_between_api_and_build():
+    nodes = {n["id"]: n for n in FLOW}
+    assert nodes["ds-http"]["wires"] == [["ds-geoid"]]
+    assert nodes["ds-geoid"]["wires"] == [["ds-build"]]
+    assert nodes["ds-geoid"]["libs"] == []
+
+
 def test_reconcile_authenticates_to_the_api():
     result = _run("ds-reconcile", env={"MEDIAMTX_API_PASSWORD": "apipw"})
     assert result["calls"], "reconcile made no API call"
