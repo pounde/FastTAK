@@ -19,10 +19,10 @@ NODE = shutil.which("node")
 HARNESS = r"""
 const fs = require('fs');
 const { EventEmitter } = require('events');
-const { func, msg, env, flow, apiStatus } = JSON.parse(fs.readFileSync(0, 'utf8'));
+const { func, msg, env, flow, apiStatus, context } = JSON.parse(fs.readFileSync(0, 'utf8'));
 
 const store = Object.assign({}, flow);
-const ctxStore = {};
+const ctxStore = Object.assign({}, context);
 const logs = { error: [], warn: [], log: [] };
 const calls = [];
 
@@ -67,7 +67,7 @@ def _func(node_id: str) -> str:
     return next(n for n in FLOW if n["id"] == node_id)["func"]
 
 
-def _run(node_id: str, *, msg=None, env=None, flow=None, api_status=200) -> dict:
+def _run(node_id: str, *, msg=None, env=None, flow=None, context=None, api_status=200) -> dict:
     if NODE is None:
         pytest.fail("node is not on PATH; install Node.js to run the flow tests")
     payload = {
@@ -75,6 +75,7 @@ def _run(node_id: str, *, msg=None, env=None, flow=None, api_status=200) -> dict
         "msg": msg or {},
         "env": env or {},
         "flow": flow or {},
+        "context": context or {},
         "apiStatus": api_status,
     }
     result = subprocess.run(
@@ -254,6 +255,14 @@ def test_geoid_handles_poles_and_antimeridian(lat, lon):
     n = _geoid(lat, lon)
     assert isinstance(n, int | float)
     assert -110 < n < 90
+
+
+def test_geoid_ignores_a_grid_restored_from_a_persistent_context_store():
+    # localfilesystem context stores a Buffer as JSON; it comes back as a plain object.
+    stale = {"egm96": {"type": "Buffer", "data": [0, 0, 0, 0]}}
+    msg = {"payload": [{"latitude": 0.0, "longitude": 0.0}]}
+    out = _run("ds-geoid", msg=msg, context=stale)["out"]
+    assert abs(out["payload"][0]["geoidN"] - 17.16) <= 1.0
 
 
 def test_geoid_skips_items_without_coordinates():
