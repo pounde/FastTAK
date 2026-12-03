@@ -9,6 +9,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -280,6 +281,32 @@ def test_geoid_node_sits_between_api_and_build():
     assert nodes["ds-http"]["wires"] == [["ds-geoid"]]
     assert nodes["ds-geoid"]["wires"] == [["ds-build"]]
     assert nodes["ds-geoid"]["libs"] == []
+
+
+def test_airframe_names_dronesense_as_its_source():
+    """A plugin tells DroneSense airframes from other UAS feeds by this tag."""
+    drone = {**DRONE, "spoiLat": 38.91, "spoiLng": -77.01}
+    events = _run("ds-build", msg={"payload": [drone]}, env={"SERVER_ADDRESS": "tak.example.org"})
+    platform, spi = (m["payload"] for m in events["out"][0])
+    assert '<derived_from value="_dronesense"/>' in platform
+    assert "derived_from" not in spi
+
+
+def test_ground_units_carry_no_source_tag():
+    operator = {**DRONE, "isDrone": False, "sensors": []}
+    result = _run(
+        "ds-build", msg={"payload": [operator]}, env={"SERVER_ADDRESS": "tak.example.org"}
+    )
+    assert "derived_from" not in _platform_cot(result)
+
+
+def test_every_emitted_event_is_well_formed_xml():
+    drone = {**DRONE, "spoiLat": 38.91, "spoiLng": -77.01}
+    operator = {**DRONE, "id": "op1", "isDrone": False}
+    env = {"SERVER_ADDRESS": "tak.example.org", "MEDIAMTX_VIEWER_PASSWORD": "abc123"}
+    result = _run("ds-build", msg={"payload": [drone, operator], "missionLabel": "M"}, env=env)
+    for message in result["out"][0]:
+        ElementTree.fromstring(message["payload"].encode())
 
 
 def test_reconcile_authenticates_to_the_api():

@@ -29,7 +29,12 @@ All three emit:
 
 Drones additionally emit:
 
+- **`<derived_from value="_dronesense"/>`** in the platform event's `<detail>`, so a plugin that merges UAS feeds can tell DroneSense airframes from other sources.
 - **SPI event** — `b-m-p-s-p-i` at `spoiLat`/`spoiLng` (the camera's ground intersection) when DroneSense provides it. Carries a `<link>` back-reference to the platform uid — WinTAK uses this to draw the sensor line from platform to SPI. Its height is unknown (`9999999.0`): DroneSense gives none.
+
+Only drones carry `derived_from`. Phones and other ground devices do not, whether
+or not they are streaming a camera (`a-f-G-E-S` and `a-f-G-U-C` both go without
+it), and neither do SPI events.
 
 Stale time is `time + 10s` by default (configurable — see below). DroneSense-specific fields that aren't available (attitude, FOV, range, platform serial, home position) are not emitted; nothing is faked. That includes the `<sensor>` cone: DroneSense reports no gimbal direction or field of view.
 
