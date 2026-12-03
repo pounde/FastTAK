@@ -29,6 +29,7 @@ nav:
     - Video Recording: video-recording.md
     - Backup and Restore: backup-and-restore.md
     - Traffic Capture: capture.md
+    - Custom Sites: custom-sites.md
   - Flows:
     - Overview: flows/index.md
     - DroneSense: flows/dronesense.md
