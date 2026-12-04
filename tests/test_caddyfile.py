@@ -134,3 +134,23 @@ def test_proxy_secret_reaches_only_caddy_and_the_monitor():
         if "MONITOR_PROXY_SECRET" in svc.get("environment", {})
     }
     assert holders == {"caddy", "monitor"}
+
+
+@pytest.mark.parametrize("mode", ["direct", "subdomain"])
+def test_operator_sites_are_imported_after_fasttak_sites(tmp_path, mode):
+    lines = [line for line in render(tmp_path, mode).splitlines() if line.strip()]
+    assert lines[-1] == "import /etc/caddy/sites.d/*.caddy"
+
+
+def test_caddy_reads_operator_sites_read_only():
+    caddy = yaml.safe_load((REPO / "docker-compose.yml").read_text())["services"]["caddy"]
+    assert "./caddy-sites:/etc/caddy/sites.d:ro" in caddy["volumes"]
+
+
+def test_operator_sites_folder_exists_but_its_contents_are_untracked():
+    """Without the folder, docker creates the mount target root-owned."""
+    assert (REPO / "caddy-sites" / ".gitkeep").exists()
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-q", "caddy-sites/cloudtak.caddy"], cwd=REPO, check=False
+    )
+    assert ignored.returncode == 0

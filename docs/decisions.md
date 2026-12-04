@@ -2,6 +2,21 @@
 
 Significant architectural and design decisions, with reasoning. Newest first.
 
+## DD-066: Operators add their own Caddy sites from a folder
+
+**Date:** 2026-12-03
+**Status:** Decided
+
+**Decision:** The generated Caddyfile ends with `import /etc/caddy/sites.d/*.caddy`, and Caddy mounts `caddy-sites/` from the deployment root there, read-only. The folder is tracked empty; its contents are ignored by git and not backed up.
+
+**Why:** Apps that FastTAK does not ship, such as CloudTAK (DD-003), need ports 80 and 443 and a login gate, and FastTAK's Caddy holds both. init-config rewrites the Caddyfile on every start, so an operator's edit there does not survive. A folder the generated file imports gives them a place that does, without FastTAK knowing anything about the app.
+
+**Consequences:** A site file Caddy cannot parse stops Caddy at the next start, taking FastTAK's web interfaces with it. Site files that use `forward_auth ldap-proxy:8080` or the `fasttak_default` network depend on FastTAK internals, so renaming either is a breaking change for operators.
+
+**Alternatives considered:**
+- Mounting an operator-maintained Caddyfile in place of the generated one: rejected. It drifts from what init-config generates, including the auth routes DD-057 and DD-058 depend on.
+- A second proxy on other ports: rejected. It cannot obtain certificates while FastTAK holds 80 and 443, and it shows up in a port scan.
+
 ## DD-065: DroneSense altitude is HAE from a vendored EGM96 grid; unknown beats wrong
 
 **Date:** 2026-12-02
