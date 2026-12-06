@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.35.0 (2026-12-06)
+
+### Chores
+
+- Sync uv.lock with the v0.34.0 release
+  ([`ad486ac`](https://github.com/pounde/FastTAK/commit/ad486aca9875cafdd9a73071fccece11372c1fe5))
+
+### Features
+
+- **dronesense**: Airframes name DroneSense as their source
+  ([`3f432e4`](https://github.com/pounde/FastTAK/commit/3f432e41489c8f4847aa777f8e876bb6724b2c7d))
+
+
 ## v0.34.0 (2026-12-02)
 
 ### Bug Fixes
