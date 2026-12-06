@@ -507,6 +507,14 @@ CADDYEOF
 
 fi
 
+# Operator-owned sites (docs/custom-sites.md). Imported last; an empty or
+# missing folder matches nothing and Caddy starts as before.
+cat >> "${CADDY_DIR}/Caddyfile" << 'CADDYEOF'
+
+# Operator sites from caddy-sites/ in the deployment root
+import /etc/caddy/sites.d/*.caddy
+CADDYEOF
+
 echo "[init] Caddyfile generated (mode=${DEPLOY_MODE})"
 
 echo "[init] CoreConfig.xml ready"
